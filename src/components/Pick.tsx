@@ -65,6 +65,23 @@ export const Pick = ({
 
   return (
     <figure className="ph-bandcamp">
+      {/* The player is a third party document and the iframe is lazy, so the
+          request for it does not start until the reader has scrolled the frame
+          into view. Without this the DNS lookup, TCP handshake and TLS
+          negotiation to bandcamp.com are all paid at the one moment they are
+          most visible, with the frame already painted at its reserved 120px
+          and nothing inside it. The same reasoning put a hint on i.ytimg.com
+          in PlaylistPicks.
+
+          No crossOrigin here, unlike that one. An iframe navigation is not a
+          CORS fetch, and an anonymous connection sits in a separate bucket the
+          navigation would not reuse: the attribute would leave the original
+          handshake unimproved and open a second socket for nothing.
+
+          Only a Bandcamp Pick needs it, so only the articles carrying one pay
+          for the hint. */}
+      {!youtube && <link rel="preconnect" href="https://bandcamp.com" />}
+
       <hr className="ph-rule" />
       <div className="ph-bandcamp__inner">
         <p className="ph-eyebrow">{eyebrow}</p>
