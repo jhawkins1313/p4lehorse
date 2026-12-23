@@ -58,6 +58,16 @@ const DETAIL_LINES: Record<string, { label: string; dateLine: string }> = {
   },
 }
 
+/**
+ * A Spotify link in the JSON and the article copy that opens another record by
+ * the same artist: Forest of Iniquity, from 2020. Matched on the wrong link, so
+ * correcting the JSON makes this do nothing.
+ */
+const WRONG_SPOTIFY_LINKS: Record<string, string> = {
+  'https://open.spotify.com/album/4smABnoVsQnAXK9RB2XaMB':
+    'https://open.spotify.com/album/4nrtGUVRr48pbPxzQbT4NP',
+}
+
 // ----------------------------------------------------------------- REST client
 
 let token = ''
@@ -365,7 +375,7 @@ const run = async () => {
           interview: interviews.get(entry.id)?.id,
           blurb: doc([paragraph(entry.blurb)]),
           ...own,
-          spotifyUrl: entry.moreLinks.spotify,
+          spotifyUrl: WRONG_SPOTIFY_LINKS[entry.moreLinks.spotify] ?? entry.moreLinks.spotify,
           anchor: entry.id,
         }),
       )
