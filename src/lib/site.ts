@@ -28,6 +28,15 @@ export const bandcampEmbedSrc = (albumId: string, trackId?: string | null): stri
   return `https://bandcamp.com/EmbeddedPlayer/${parts.join('/')}/`
 }
 
+/** The button on the homepage's featured block, which can be any format. */
+export const READ_LABELS: Record<string, string> = {
+  review: 'Read the review',
+  interview: 'Read the interview',
+  feature: 'Read the feature',
+  retrospective: 'Read the retrospective',
+  roundup: 'See the list',
+}
+
 export const FORMAT_LABELS: Record<string, string> = {
   review: 'Review',
   interview: 'Interview',
@@ -55,6 +64,21 @@ export const formatDateShort = (value?: string | null): string => {
     year: 'numeric',
   })
 }
+
+/**
+ * November 30, 2026, the way the year-end list writes its dates. UTC because a
+ * release date is a day and not a moment: read in a server's own timezone it can
+ * land on the day before.
+ */
+export const formatReleaseDate = (value?: string | null): string =>
+  value
+    ? new Date(value).toLocaleDateString('en-US', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : ''
 
 export const isoDate = (value?: string | null): string =>
   value ? new Date(value).toISOString().slice(0, 10) : ''

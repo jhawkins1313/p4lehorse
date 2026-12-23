@@ -5,9 +5,14 @@ import {
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
 import { slugField, noEmDash } from '../fields/slug'
+import { albumListTab } from '../fields/albumList'
+import { searchTab } from '../fields/search'
 import { validateYouTubeUrl } from '../lib/youtube'
 import { MusicBlock } from '../blocks/MusicBlock'
 import { PullQuoteBlock } from '../blocks/PullQuoteBlock'
+
+const previewUrl = (slug: unknown): string =>
+  `${process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'}/preview?slug=${encodeURIComponent(String(slug || ''))}`
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -18,10 +23,10 @@ export const Posts: CollectionConfig = {
     group: 'Content',
     description:
       'Album reviews, interviews, scene features, retrospectives and roundups. There is no news desk.',
-    livePreview: {
-      url: ({ data }) =>
-        `${process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'}/posts/${data?.slug || ''}`,
-    },
+    // Both go through /preview, which is what lets a draft render. The article's
+    // own URL is a 404 until it is published.
+    preview: (doc) => previewUrl(doc?.slug),
+    livePreview: { url: ({ data }) => previewUrl(data?.slug) },
   },
   versions: {
     drafts: { autosave: { interval: 800 } },
@@ -84,11 +89,13 @@ export const Posts: CollectionConfig = {
             },
           ],
         },
+        // ------------------------------------------------------------ The List
+        albumListTab,
         // -------------------------------------------------------------- Record
         {
           label: 'Record',
           description:
-            'Fill this in for album reviews and retrospectives. Interviews and features can leave it blank.',
+            'Fill this in for album reviews and retrospectives. Interviews and features can leave it blank. A roundup needs only the cover art, which is the picture on its cards and shares.',
           fields: [
             {
               name: 'artist',
@@ -205,6 +212,8 @@ export const Posts: CollectionConfig = {
             },
           ],
         },
+        // --------------------------------------------------- Search and sharing
+        searchTab,
       ],
     },
     // ------------------------------------------------------------------ Sidebar

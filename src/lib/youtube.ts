@@ -350,9 +350,16 @@ export const parseYouTubeRef = (input?: string | null): YouTubeRef | null => {
  *
  * youtube-nocookie.com is the host because the Pick sits at the foot of a
  * review, where nobody asked to be tracked to read it.
+ *
+ * `autoplay` is for a player the reader has already pressed play on once, as in an
+ * albums list. Never set it on one that arrives with the page.
  */
-export const youtubeEmbedSrc = (ref: YouTubeRef): string => {
+export const youtubeEmbedSrc = (
+  ref: YouTubeRef,
+  { autoplay = false }: { autoplay?: boolean } = {},
+): string => {
   const params = ['rel=0', 'playsinline=1', 'color=white', 'modestbranding=1']
+  if (autoplay) params.push('autoplay=1')
   if (ref.listId) params.push(`list=${ref.listId}`)
   const target = ref.videoId || 'videoseries'
   return `https://www.youtube-nocookie.com/embed/${target}?${params.join('&')}`

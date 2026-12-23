@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev                     # runs migrations first (predev), then Next dev on :3000
 npm run seed                    # migrate, then create the admin user and sample content
+npm run seed:aoty -- --dir <d>  # load the 2026 Albums of the Year list over REST; needs `npm run dev` (or --url)
 npm run build                   # production build; runs migrations during prerender
 npm run migrate                 # apply pending migrations
 npm run migrate:create <name>   # generate a migration after a schema change
@@ -70,6 +71,41 @@ when adding a query or drafts leak to the public.
 Query helpers return loosely typed docs deliberately. Payload types every relationship as
 `id | Doc` and the front end always fetches with depth, so narrowing at each call site would
 add noise without adding safety.
+
+### Album lists in a Roundup
+
+The `list` tab on `posts` shows only when `format` is `roundup`. It holds sections, and each
+section holds entries. Fields are in `src/fields/albumList.ts`.
+
+An entry can point at a published review, and then its title, artist, cover and player are read
+from that review on render. `resolveEntry()` in `src/lib/albumList.ts` is the only place that
+decides what wins, and the admin's row labels call it too, so keep that file free of
+`@payload-config`. Never copy the review's values into the entry: the lookup is what keeps the
+two in step.
+
+A section marked `unranked` (an honorable mention) prints no numbers and stays out of the JSON-LD.
+Each ranked section becomes its own `ItemList` in `src/lib/schema.ts`, with no `Review` or rating.
+
+`ListPlayer` is a button until it is pressed, so a list of twenty albums loads no iframes, and
+`OnePlayerAtATime` closes one player when another opens. An entry's cover is never drawn wider than
+its file, because some of these sleeves only exist at 300px.
+
+`src/seed/aoty-2026.ts` loads the year-end list through the REST API, so it runs against the dev
+server or the live site (`--url`). The copy is not in this repo: `--dir` names the folder holding
+`aoty-2026.json` and its covers. It links albums to their reviews by id, stores only what the review
+does not already say, checks everything before the first write because Payload skips validation on a
+draft save, and always leaves the post a draft.
+
+Ranks come from position and are never stored. `getPosts()` leaves `list` out with a `select`,
+because a listing has no use for twenty populated reviews; `getPostBySlug()` is the query that
+carries it.
+
+### Previewing a draft
+
+`/preview?slug=` turns on draft mode for a signed-in editor and sends everyone else to the login.
+`previewEditor()` in `src/lib/preview.ts` checks the session again on every request, so a leftover
+draft cookie shows nothing on its own. `getPostBySlug(slug, editor)` then reads the draft under that
+editor's access. Never read a draft with `overrideAccess: true` for this.
 
 ### Adding a rich text block
 

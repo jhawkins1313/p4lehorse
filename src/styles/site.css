@@ -502,3 +502,273 @@
     mask-image: none;
   }
 }
+
+/* --- Album list ------------------------------------------------------------- */
+/* A Roundup's list of records. Cover on the left, everything else on the right,
+   wider than the prose column so that the titles have room to be loud. On a
+   phone the title comes first and the cover under it, which is the order the
+   markup is in. */
+
+.ph-jump {
+  margin-top: var(--ph-space-6);
+}
+
+.ph-list {
+  max-width: 64rem;
+}
+
+.ph-list__section {
+  margin-top: var(--ph-space-8);
+}
+
+/* The header is sticky, so a jump has to stop short of it. */
+.ph-list__section,
+.ph-entry {
+  scroll-margin-top: calc(var(--ph-header-h) + var(--ph-space-4));
+}
+
+.ph-list__head .ph-display {
+  margin: var(--ph-space-6) 0 0;
+  overflow-wrap: break-word;
+}
+
+.ph-list__head .ph-lede {
+  margin: var(--ph-space-4) 0 0;
+}
+
+.ph-list__entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ph-entry {
+  display: grid;
+  grid-template:
+    'cover head' auto
+    'cover body' 1fr / minmax(0, 20rem) minmax(0, 1fr);
+  gap: var(--ph-space-5) var(--ph-space-6);
+  align-items: start;
+  padding-block: var(--ph-space-7);
+  border-bottom: 1px solid var(--ph-line);
+}
+
+.ph-entry__head {
+  grid-area: head;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ph-space-5);
+}
+
+.ph-entry__cover {
+  grid-area: cover;
+  max-width: none;
+}
+
+.ph-entry__body {
+  grid-area: body;
+  min-width: 0;
+}
+
+.ph-entry__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ph-text-2xl);
+  font-weight: var(--ph-weight-bold);
+  line-height: var(--ph-leading-snug);
+  letter-spacing: var(--ph-tracking-tight);
+  overflow-wrap: break-word;
+  color: var(--ph-text);
+}
+
+/* Uppercase here and nowhere else. The markup keeps the name the way the artist
+   writes it, so copying it, searching for it and reading it aloud all work. */
+.ph-entry__artist {
+  display: block;
+  margin-bottom: var(--ph-space-2);
+  font-size: var(--ph-text-sm);
+  line-height: var(--ph-leading-normal);
+  letter-spacing: var(--ph-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--ph-accent);
+}
+
+.ph-entry__artist a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ph-entry__artist a:hover {
+  color: var(--ph-accent-hi);
+}
+
+.ph-entry__album {
+  display: block;
+  text-wrap: balance;
+}
+
+/* Black on magenta, like the buttons. */
+.ph-entry__rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin: 0;
+  background: var(--ph-accent);
+  font-size: var(--ph-text-2xl);
+  font-weight: var(--ph-weight-bold);
+  line-height: 1;
+  letter-spacing: var(--ph-tracking-display);
+  color: var(--ph-void);
+}
+
+.ph-entry__detail {
+  margin: 0 0 var(--ph-space-4);
+  font-size: var(--ph-text-sm);
+  color: var(--ph-muted);
+}
+
+.ph-entry__blurb {
+  padding-left: var(--ph-space-5);
+  border-left: 1px solid var(--ph-accent);
+}
+
+.ph-entry__blurb .ph-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.ph-listen {
+  margin-top: var(--ph-space-5);
+}
+
+.ph-listen__button svg {
+  flex: none;
+  color: var(--ph-accent);
+}
+
+.ph-listen__player {
+  margin-top: var(--ph-space-4);
+}
+
+.ph-listen__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ph-space-3) var(--ph-space-5);
+  margin: var(--ph-space-5) 0 0;
+}
+
+.ph-listen__links a {
+  font-size: var(--ph-text-xs);
+  font-weight: var(--ph-weight-bold);
+  letter-spacing: var(--ph-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ph-accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ph-accent-glow);
+  padding-bottom: 2px;
+}
+
+.ph-listen__links a:hover {
+  color: var(--ph-accent-hi);
+  border-bottom-color: var(--ph-accent-hi);
+}
+
+.ph-recap {
+  margin-top: var(--ph-space-8);
+}
+
+.ph-recap__sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--ph-space-6) var(--ph-space-7);
+  margin-top: var(--ph-space-5);
+}
+
+.ph-recap ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ph-line);
+}
+
+.ph-recap li {
+  border-bottom: 1px solid var(--ph-line);
+}
+
+.ph-recap a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ph-space-4);
+  padding-block: var(--ph-space-3);
+  color: var(--ph-text);
+  text-decoration: none;
+}
+
+.ph-recap a:hover {
+  color: var(--ph-accent);
+}
+
+.ph-recap__rank {
+  flex: none;
+  min-width: 1.5em;
+  font-weight: var(--ph-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ph-accent);
+}
+
+.ph-recap__artist {
+  display: block;
+  font-size: var(--ph-text-sm);
+  color: var(--ph-muted);
+}
+
+@media (max-width: 46rem) {
+  .ph-entry {
+    grid-template: 'head' auto 'cover' auto 'body' auto / minmax(0, 1fr);
+    padding-block: var(--ph-space-6);
+  }
+
+  .ph-entry__head {
+    gap: var(--ph-space-4);
+  }
+
+  .ph-entry__rank {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .ph-entry__blurb {
+    padding-left: var(--ph-space-4);
+  }
+}
+
+.ph-list__outro {
+  margin-top: var(--ph-space-7);
+}
+
+/* A roundup's own picture. It is a lead image rather than a record, so it runs
+   the width of the column at whatever shape it was uploaded in. */
+.ph-lead-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: var(--ph-space-6);
+  border: 1px solid var(--ph-line-strong);
+  border-radius: var(--ph-radius-md);
+  background: var(--ph-surface-2);
+}
+
+/* --- Draft preview ---------------------------------------------------------- */
+
+.ph-preview-bar {
+  margin: 0;
+  padding: var(--ph-space-3) var(--ph-gutter);
+  border-bottom: 1px solid var(--ph-line-strong);
+  background: var(--ph-elev);
+  font-size: var(--ph-text-sm);
+  text-align: center;
+  color: var(--ph-muted);
+}
