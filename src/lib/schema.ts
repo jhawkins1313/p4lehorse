@@ -1,4 +1,5 @@
 import { SERVER_URL, SITE_NAME, SITE_TAGLINE, absoluteUrl, isoDate } from './site'
+import { listenUrl, type ListSection } from './albumList'
 
 /**
  * JSON-LD for the front end. The nodes are context free and each page wraps the
@@ -90,6 +91,48 @@ export const postBreadcrumbNode = (post: any): Node => {
     ...(listing ? [listing] : []),
     { name: post.title, path: `/posts/${post.slug}` },
   ])
+}
+
+/**
+ * One ItemList per section of a roundup, in the order the page runs them. A
+ * position is a place in the running order and nothing more: no score is implied
+ * and no Review is claimed, for the reasons set out over articleNode.
+ *
+ * An unranked section under a ranked list is left out. It is there to say an
+ * album is not part of the ranking, and an ItemList would give it a position.
+ */
+export const albumListNodes = (post: any, sections: ListSection[]): Node[] => {
+  const url = absoluteUrl(`/posts/${post.slug}`)
+  const order = post.list?.order || 'countdown'
+  const itemListOrder = {
+    countdown: 'https://schema.org/ItemListOrderDescending',
+    ascending: 'https://schema.org/ItemListOrderAscending',
+    unranked: 'https://schema.org/ItemListUnordered',
+  }[order as 'countdown' | 'ascending' | 'unranked']
+
+  const listed = order === 'unranked' ? sections : sections.filter((section) => section.ranked)
+
+  return listed.map((section, sectionIndex) => ({
+    '@type': 'ItemList',
+    '@id': `${url}#list-${section.anchor || sectionIndex + 1}`,
+    name: section.heading ? `${post.title}: ${section.heading}` : post.title,
+    itemListOrder,
+    numberOfItems: section.entries.length,
+    itemListElement: section.entries.map((entry, index) => ({
+      '@type': 'ListItem',
+      position: entry.rank ?? index + 1,
+      item: {
+        '@type': 'MusicAlbum',
+        '@id': `${url}#${entry.anchor}`,
+        url: `${url}#${entry.anchor}`,
+        name: entry.album,
+        ...(entry.artist ? { byArtist: { '@type': 'MusicGroup', name: entry.artist } } : {}),
+        ...(entry.releaseDate ? { datePublished: isoDate(entry.releaseDate) } : {}),
+        ...(entry.cover?.url ? { image: absoluteUrl(entry.cover.url) } : {}),
+        ...(listenUrl(entry.player) ? { sameAs: listenUrl(entry.player) } : {}),
+      },
+    })),
+  }))
 }
 
 /**

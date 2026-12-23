@@ -27,6 +27,23 @@ first time you sign in, or set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` befo
 
 `npm run seed` is safe to re-run. It skips anything that already exists.
 
+### The 2026 Albums of the Year list
+
+The copy, covers and links live outside this repo, in the folder holding `aoty-2026.json`. Pass
+that folder with `--dir`. For a local copy, have the dev server running first:
+
+```bash
+npm run seed:aoty -- --dir <folder>                                 # local
+npm run seed:aoty -- --dir <folder> --url https://p4lehorse.com     # live site
+```
+
+It signs in as an editor (it asks, or set `PAYLOAD_EMAIL` and `PAYLOAD_PASSWORD`) and always saves
+a draft. Publishing is done in the admin. Add `--dry-run` to check everything and write nothing.
+
+It also corrects two artist records the list depends on, US Golf 95 and LIGHT, and those show on
+the site straight away. A second run needs `--replace`, which rebuilds the list from the file and
+overwrites edits made in the admin.
+
 ### Schema changes
 
 Development runs the same migrations production does, so there is one schema path and no
@@ -60,16 +77,47 @@ that does not have your new column.
 An article's fields sit in three tabs. **Article** is the headline, excerpt and body.
 **Record** is the album metadata, and reviews are the only format that needs it. **The Pick**
 is the player block that closes a review: a platform, the ID or link it needs, and a pull
-quote.
+quote. A roundup gets a fourth, **The List**.
 
 Drafts autosave. Publishing is a separate action, so nothing goes live by accident. Set
 `publishedAt` to a future time to schedule a piece.
+
+**Preview** opens the draft on the real page. It works only while you are signed in, and a bar
+across the top says it is a preview.
+
+**Search and sharing** is optional. It sets a different title, description or share image for
+Google and social cards. Leave it blank and they come from the article.
+
+### Writing an albums list
+
+Set **Format** to Roundup and The List tab appears. The introduction goes in the Article tab
+as usual, and the albums run underneath it.
+
+1. Add a section for each half of the list, e.g. Extreme and Fringe. Each is numbered on its
+   own. A list with no halves is one section with the heading left blank.
+2. Add the albums in the order they should appear. On a countdown that is No. 10 first and
+   No. 1 last. The numbers fill themselves in, so drag an album to move it.
+3. If the site has reviewed the album, pick the review and write the blurb. The cover, title,
+   artist and player come from the review, and the entry links to it. Nothing is copied, so a
+   correction to the review shows up in the list as well.
+4. If it has not, fill in **Album details and player** by hand. Anything typed there is also
+   how to override a review.
+5. For an honorable mention, add a section and tick **No numbers in this section**.
+
+A collapsed row says so when an album has no cover or no player. A missing player does not
+stop the piece publishing, since some records are on neither service.
+
+Put a picture in **Cover Art** on the Record tab. It leads the article and it is what cards and
+share previews use; without one the card is blank.
 
 ### There is no rating field
 
 By design, and it should stay that way. The About page rules out numerical scores and star
 ratings, so the schema has nowhere to put one and the review JSON-LD deliberately omits
 `reviewRating`. There is no news feed either, for the same reason.
+
+A place in a list is not a score. Roundups can be ranked, and their JSON-LD says only where an
+album sits in the running order.
 
 ---
 

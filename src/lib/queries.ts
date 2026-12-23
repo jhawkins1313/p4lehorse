@@ -85,17 +85,26 @@ export const getPosts = async ({
     limit,
     page,
     depth: 2,
+    // Cards and feeds never show the albums inside a roundup, and left in, one
+    // year-end list drags twenty reviews and their covers into every listing.
+    select: { list: false },
     overrideAccess: false,
   })
 
   return { ...result, docs: await attachAuthors(result.docs) }
 }
 
-export const getPostBySlug = async (slug: string): Promise<any> => {
+/**
+ * Pass a signed-in `editor` to read the newest version, published or not. It is
+ * for the draft preview, and the query still runs under that person's access
+ * rather than around it.
+ */
+export const getPostBySlug = async (slug: string, editor?: any): Promise<any> => {
   const payload = await payloadClient()
   const result = await payload.find({
     collection: 'posts',
-    where: { and: [published, { slug: { equals: slug } }] },
+    where: { and: [...(editor ? [] : [published]), { slug: { equals: slug } }] },
+    ...(editor ? { draft: true, user: editor } : {}),
     limit: 1,
     depth: 2,
     overrideAccess: false,

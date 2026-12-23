@@ -173,6 +173,136 @@ export interface Post {
     };
     [k: string]: unknown;
   };
+  list?: {
+    /**
+     * Albums appear on the page in the order they sit below. The numbers fill themselves in, so drag an album to move it up or down.
+     */
+    order?: ('countdown' | 'ascending' | 'unranked') | null;
+    /**
+     * A compact rundown of every album after the last entry.
+     */
+    recap?: boolean | null;
+    /**
+     * One for each half of the list, e.g. Extreme and Fringe. Each is numbered on its own.
+     */
+    sections?:
+      | {
+          /**
+           * e.g. Extreme. Leave blank if the list has only one section.
+           */
+          heading?: string | null;
+          /**
+           * Optional. A line or two under the heading.
+           */
+          intro?: string | null;
+          /**
+           * For honorable mentions under a ranked list. The other sections keep their numbers.
+           */
+          unranked?: boolean | null;
+          entries?:
+            | {
+                /**
+                 * Already reviewed this one? Pick the review and the cover, album, artist and player all come from it, along with a link to read it. Then skip to the blurb.
+                 */
+                review?: (number | null) | Post;
+                /**
+                 * Optional. Adds a "Read the interview" link and changes nothing else.
+                 */
+                interview?: (number | null) | Post;
+                /**
+                 * Two to four sentences. Select text for italics and links. Album titles in italic, track titles in quotation marks, no em dashes.
+                 */
+                blurb: {
+                  root: {
+                    type: string;
+                    children: {
+                      type: any;
+                      version: number;
+                      [k: string]: unknown;
+                    }[];
+                    direction: ('ltr' | 'rtl') | null;
+                    format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                    indent: number;
+                    version: number;
+                  };
+                  [k: string]: unknown;
+                };
+                /**
+                 * Title only. It renders in italic automatically.
+                 */
+                albumTitle?: string | null;
+                /**
+                 * Exactly as the artist writes it.
+                 */
+                artistName?: string | null;
+                /**
+                 * Square, 1200px or larger. A smaller one is never stretched.
+                 */
+                cover?: (number | null) | Media;
+                /**
+                 * Record label, or "Self-released".
+                 */
+                label?: string | null;
+                releaseDate?: string | null;
+                /**
+                 * Only for a record one date cannot describe, e.g. "Self-released April 18, 2025. Reissued March 20, 2026." It replaces "Released" and the date.
+                 */
+                dateLine?: string | null;
+                genre?: (number | null) | Genre;
+                /**
+                 * Shown as written, and wins over the genre beside it.
+                 */
+                genreText?: string | null;
+                platform?: ('bandcamp' | 'youtube') | null;
+                /**
+                 * The number after "album=" in the embed code Bandcamp gives you.
+                 */
+                albumId?: string | null;
+                /**
+                 * Optional. The number after "track=" to open on one song.
+                 */
+                trackId?: string | null;
+                /**
+                 * e.g. https://artist.bandcamp.com/album/record-name. Used for the "Full album on Bandcamp" link.
+                 */
+                url?: string | null;
+                /**
+                 * Paste the share link. One carrying an album (list=OLAK5uy_...) plays the record through, a plain track link plays the one song. One carrying both opens on the track and links out to the album.
+                 */
+                youtubeUrl?: string | null;
+                /**
+                 * Optional. A plain link after the others, never a player.
+                 */
+                spotifyUrl?: string | null;
+                /**
+                 * The part after # in a link straight to this album. Built from the artist and title when left blank. Changing it breaks links already shared.
+                 */
+                anchor?: string | null;
+                id?: string | null;
+              }[]
+            | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional. The sign-off, after the last album.
+     */
+    outro?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+  };
   /**
    * Create the artist first if they are not in the list yet.
    */
@@ -219,6 +349,20 @@ export interface Post {
      */
     quote?: string | null;
   };
+  seo?: {
+    /**
+     * The browser tab and search result title. "| P4LEHORSE" is added for you.
+     */
+    title?: string | null;
+    /**
+     * Under 155 characters is the safe length for search results.
+     */
+    description?: string | null;
+    /**
+     * Share card, 1200 by 630. Used exactly as uploaded, never cropped.
+     */
+    image?: (number | null) | Media;
+  };
   format: 'review' | 'interview' | 'feature' | 'retrospective' | 'roundup';
   genres?: (number | Genre)[] | null;
   author?: (number | null) | User;
@@ -233,50 +377,6 @@ export interface Post {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * Bands and solo artists. Write the name the way the artist writes it, diacritics and all. Never strip them to make the type behave.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "artists".
- */
-export interface Artist {
-  id: number;
-  /**
-   * Exactly as the artist writes it. Alte Haas Grotesk has no Romanian, Polish, Czech, Hungarian, Turkish, Cyrillic or Greek glyphs, so those characters fall back to the next font in the stack. That is expected and correct.
-   */
-  name: string;
-  /**
-   * Fills itself in from the title and keeps up with it until the piece is published. To write your own, tick the box below first.
-   */
-  slug?: string | null;
-  /**
-   * Off, and the slug tracks the title until the piece is published. Tick it before typing a slug of your own, or the next autosave will write over it.
-   */
-  slugLock?: boolean | null;
-  /**
-   * Where the artist is based.
-   */
-  country?: string | null;
-  /**
-   * Year formed, if known.
-   */
-  formed?: number | null;
-  photo?: (number | null) | Media;
-  /**
-   * Short factual background. Judgment belongs in the reviews.
-   */
-  bio?: string | null;
-  links?: {
-    /**
-     * Full artist page URL.
-     */
-    bandcamp?: string | null;
-    website?: string | null;
-    instagram?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Album art, artist photos, feature images.
@@ -364,6 +464,50 @@ export interface Genre {
    * One or two sentences. Shown at the top of the genre page.
    */
   description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Bands and solo artists. Write the name the way the artist writes it, diacritics and all. Never strip them to make the type behave.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists".
+ */
+export interface Artist {
+  id: number;
+  /**
+   * Exactly as the artist writes it. Alte Haas Grotesk has no Romanian, Polish, Czech, Hungarian, Turkish, Cyrillic or Greek glyphs, so those characters fall back to the next font in the stack. That is expected and correct.
+   */
+  name: string;
+  /**
+   * Fills itself in from the title and keeps up with it until the piece is published. To write your own, tick the box below first.
+   */
+  slug?: string | null;
+  /**
+   * Off, and the slug tracks the title until the piece is published. Tick it before typing a slug of your own, or the next autosave will write over it.
+   */
+  slugLock?: boolean | null;
+  /**
+   * Where the artist is based.
+   */
+  country?: string | null;
+  /**
+   * Year formed, if known.
+   */
+  formed?: number | null;
+  photo?: (number | null) | Media;
+  /**
+   * Short factual background. Judgment belongs in the reviews.
+   */
+  bio?: string | null;
+  links?: {
+    /**
+     * Full artist page URL.
+     */
+    bandcamp?: string | null;
+    website?: string | null;
+    instagram?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -574,6 +718,44 @@ export interface PostsSelect<T extends boolean = true> {
   slugLock?: T;
   excerpt?: T;
   content?: T;
+  list?:
+    | T
+    | {
+        order?: T;
+        recap?: T;
+        sections?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              unranked?: T;
+              entries?:
+                | T
+                | {
+                    review?: T;
+                    interview?: T;
+                    blurb?: T;
+                    albumTitle?: T;
+                    artistName?: T;
+                    cover?: T;
+                    label?: T;
+                    releaseDate?: T;
+                    dateLine?: T;
+                    genre?: T;
+                    genreText?: T;
+                    platform?: T;
+                    albumId?: T;
+                    trackId?: T;
+                    url?: T;
+                    youtubeUrl?: T;
+                    spotifyUrl?: T;
+                    anchor?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        outro?: T;
+      };
   artist?: T;
   albumTitle?: T;
   releaseDate?: T;
@@ -588,6 +770,13 @@ export interface PostsSelect<T extends boolean = true> {
         youtubeUrl?: T;
         url?: T;
         quote?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
       };
   format?: T;
   genres?: T;

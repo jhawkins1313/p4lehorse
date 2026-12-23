@@ -5,7 +5,14 @@ import { PostGrid } from '../../components/PostCard'
 import { Subscribe } from '../../components/Subscribe'
 import { PlaylistPicks } from '../../components/PlaylistPicks'
 import { Masthead } from '../../components/Masthead'
-import { FORMAT_LABELS, absoluteUrl, formatDate, isoDate, siteOpenGraph } from '../../lib/site'
+import {
+  FORMAT_LABELS,
+  READ_LABELS,
+  absoluteUrl,
+  formatDate,
+  isoDate,
+  siteOpenGraph,
+} from '../../lib/site'
 import { getPicksRotation, PICKS_PLAYLIST_ID, PICKS_PLAYLIST_URL } from '../../lib/youtube'
 
 export const revalidate = 60
@@ -100,7 +107,7 @@ export default async function HomePage() {
                   </div>
                   <p style={{ marginTop: 'var(--ph-space-5)' }}>
                     <Link className="ph-btn ph-btn--primary" href={`/posts/${featured.slug}`}>
-                      Read the review
+                      {READ_LABELS[featured.format]}
                     </Link>
                   </p>
                 </div>

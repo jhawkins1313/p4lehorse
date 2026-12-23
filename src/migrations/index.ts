@@ -14,6 +14,8 @@ import * as migration_20261028_153701_picks_playlist from './20261028_153701_pic
 import * as migration_20261029_002118_drop_playlist_blurb_and_cover from './20261029_002118_drop_playlist_blurb_and_cover'
 import * as migration_20261107_001130_add_youtube_pick from './20261107_001130_add_youtube_pick'
 import * as migration_20261116_184119_add_slug_lock from './20261116_184119_add_slug_lock'
+import * as migration_20261214_204812_add_album_list from './20261214_204812_add_album_list'
+import * as migration_20261223_161622_aoty_list_details from './20261223_161622_aoty_list_details'
 
 export const migrations = [
   {
@@ -45,5 +47,15 @@ export const migrations = [
     up: migration_20261116_184119_add_slug_lock.up,
     down: migration_20261116_184119_add_slug_lock.down,
     name: '20261116_184119_add_slug_lock',
+  },
+  {
+    up: migration_20261214_204812_add_album_list.up,
+    down: migration_20261214_204812_add_album_list.down,
+    name: '20261214_204812_add_album_list',
+  },
+  {
+    up: migration_20261223_161622_aoty_list_details.up,
+    down: migration_20261223_161622_aoty_list_details.down,
+    name: '20261223_161622_aoty_list_details',
   },
 ]

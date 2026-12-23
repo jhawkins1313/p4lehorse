@@ -1,10 +1,13 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { getPostBySlug, getPosts } from '../../../../lib/queries'
+import { previewEditor } from '../../../../lib/preview'
 import { RichText } from '../../../../components/RichText'
 import { Pick } from '../../../../components/Pick'
+import { AlbumList, JumpLinks } from '../../../../components/AlbumList'
 import { PostGrid } from '../../../../components/PostCard'
 import { Subscribe } from '../../../../components/Subscribe'
 import {
@@ -16,10 +19,22 @@ import {
   SITE_NAME,
   metaDescription,
 } from '../../../../lib/site'
-import { articleNode, graph, postBreadcrumbNode } from '../../../../lib/schema'
+import {
+  albumListNodes,
+  articleNode,
+  graph,
+  postBreadcrumbNode,
+} from '../../../../lib/schema'
+import { resolveList } from '../../../../lib/albumList'
 
 export const revalidate = 60
 export const dynamicParams = true
+
+/** Metadata and page both need the article, and one request should ask for it once. */
+const loadPost = cache(async (slug: string) => {
+  const editor = await previewEditor()
+  return { post: await getPostBySlug(slug, editor), preview: Boolean(editor) }
+})
 
 export async function generateStaticParams() {
   // The Docker build renders against a throwaway database with no content in
@@ -39,22 +54,30 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const post = await getPostBySlug(slug)
+  const { post, preview } = await loadPost(slug)
   if (!post) return { title: 'That page is gone.' }
 
   const artist = typeof post.artist === 'object' ? post.artist : null
   // Album art beats the masthead as a per-article card: it is the thing a
   // reader recognises in a feed.
-  const image = post.coverArt?.sizes?.square?.url || post.coverArt?.url
+  const cover = post.coverArt?.sizes?.square?.url || post.coverArt?.url
+  // A share image made for the job goes out as uploaded, at its own shape.
+  const share = post.seo?.image?.url ? post.seo.image : null
+  const image = share?.url || cover
 
+  // The layout's template adds the site name, so one pasted in with the title
+  // would print twice.
   const title =
-    post.format === 'review' && post.albumTitle && artist?.name
+    post.seo?.title?.replace(/\s*\|\s*P4LEHORSE\s*$/i, '') ||
+    (post.format === 'review' && post.albumTitle && artist?.name
       ? `${post.albumTitle} — ${artist.name}`
-      : post.title
+      : post.title)
+  const description = post.seo?.description || post.excerpt
 
   return {
     title,
-    description: metaDescription(post.excerpt),
+    description: metaDescription(description),
+    ...(preview ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       type: 'article',
       // Declaring openGraph here replaces the layout's rather than merging with
@@ -63,16 +86,22 @@ export async function generateMetadata({
       siteName: SITE_NAME,
       url: absoluteUrl(`/posts/${post.slug}`),
       title,
-      description: post.excerpt,
+      description,
       publishedTime: post.publishedAt || undefined,
       images: image
-        ? [{ url: absoluteUrl(image), width: 1200, height: 1200 }]
+        ? [
+            {
+              url: absoluteUrl(image),
+              width: share?.width || 1200,
+              height: share?.height || 1200,
+            },
+          ]
         : [{ url: absoluteUrl(OG_IMAGE), width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
-      description: post.excerpt,
+      description,
       images: [absoluteUrl(image || OG_IMAGE)],
     },
     alternates: { canonical: absoluteUrl(`/posts/${post.slug}`) },
@@ -81,7 +110,7 @@ export async function generateMetadata({
 
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const post = await getPostBySlug(slug)
+  const { post, preview } = await loadPost(slug)
   if (!post) notFound()
 
   const artist = typeof post.artist === 'object' ? post.artist : null
@@ -101,18 +130,45 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     ? `More ${FORMAT_LABELS[post.format].toLowerCase()}s`
     : 'Latest'
 
+  // Empty for everything that is not a roundup with albums in it.
+  const sections = resolveList(post)
+  const lists = albumListNodes(post, sections)
+
   const jsonLd = graph(
-    articleNode({
-      post,
-      artist,
-      author,
-      image: post.coverArt?.sizes?.square?.url || post.coverArt?.url,
-    }),
+    {
+      ...articleNode({
+        post,
+        artist,
+        author,
+        image: post.coverArt?.sizes?.square?.url || post.coverArt?.url,
+      }),
+      ...(lists.length ? { mainEntity: lists.map((list) => ({ '@id': list['@id'] })) } : {}),
+    },
     postBreadcrumbNode(post),
+    ...lists,
   )
+
+  // Closes the article, so on a roundup it has to wait until after the list.
+  const authorNote = author?.name ? (
+    <div className="ph-author">
+      {author.avatar?.url && <img src={author.avatar.url} alt="" width={56} height={56} />}
+      <p>
+        <strong>{author.name}</strong>
+        {author.bio}
+      </p>
+    </div>
+  ) : null
 
   return (
     <>
+      {preview && (
+        <p className="ph-preview-bar" role="status">
+          {post._status === 'published' ? 'Preview' : 'Draft preview'}. Only signed-in editors see
+          this. {/* A plain link: next/link would fetch it early and end the preview. */}
+          <a href="/preview/exit">Leave preview</a>
+        </p>
+      )}
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -128,8 +184,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             <div className="ph-byline">
               {author?.name && <strong>{author.name}</strong>}
-              {author?.name && <span>&middot;</span>}
-              <time dateTime={isoDate(post.publishedAt)}>{formatDate(post.publishedAt)}</time>
+              {/* A draft has no date until it is published. */}
+              {author?.name && post.publishedAt && <span>&middot;</span>}
+              {post.publishedAt && (
+                <time dateTime={isoDate(post.publishedAt)}>{formatDate(post.publishedAt)}</time>
+              )}
               {genres.length > 0 && <span>&middot;</span>}
               {genres.length > 0 && <span>{genres.map((g: any) => g.name).join(', ')}</span>}
             </div>
@@ -146,7 +205,17 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </ul>
             )}
 
-            {(post.coverArt || post.albumTitle) && (
+            {post.format === 'roundup' && post.coverArt && (
+              <img
+                className="ph-lead-image"
+                src={post.coverArt.sizes?.wide?.url || post.coverArt.url}
+                alt={post.coverArt.alt || ''}
+                width={post.coverArt.width || undefined}
+                height={post.coverArt.height || undefined}
+              />
+            )}
+
+            {post.format !== 'roundup' && (post.coverArt || post.albumTitle) && (
               <div className="ph-record">
                 {post.coverArt && (
                   <img
@@ -200,18 +269,24 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             <RichText data={post.content} />
 
-            {author?.name && (
-              <div className="ph-author">
-                {author.avatar?.url && (
-                  <img src={author.avatar.url} alt="" width={56} height={56} />
-                )}
-                <p>
-                  <strong>{author.name}</strong>
-                  {author.bio}
-                </p>
-              </div>
-            )}
+            <JumpLinks sections={sections} />
+
+            {sections.length === 0 && authorNote}
           </div>
+
+          {sections.length > 0 && (
+            <>
+              <AlbumList
+                sections={sections}
+                countdown={(post.list?.order || 'countdown') === 'countdown'}
+                recap={post.list?.recap !== false}
+              />
+              <div className="ph-container ph-container--prose ph-list__outro">
+                <RichText data={post.list?.outro} />
+                {authorNote}
+              </div>
+            </>
+          )}
 
           {/* The Pick closes the review it belongs to, so it stays inside the
               article section. In its own ph-section the two sets of block
